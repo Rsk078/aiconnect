@@ -139,6 +139,17 @@ export function allowedToolUse(
   return { tools: allowed, toolChoice };
 }
 
+// A tool choice that names one function makes the model call it, so the name must be one the request declares, as each
+// allowed tool's must: otherwise the model would be told to call a tool it is not offered.
+export function declaredToolChoice(
+  tools: ToolDefinition[] | undefined, choice: ToolChoice | undefined,
+): ToolChoice | undefined {
+  if (typeof choice === 'object' && !tools?.some((tool) => tool.name === choice.name)) {
+    throw new WalletRequestError(`The tool choice names ${choice.name}, which the request does not declare`, 400);
+  }
+  return choice;
+}
+
 // A file an SDK attached as a `data:` URL: a PDF or a text file, the files the chat format carries. Its URL goes on
 // without the media type's parameters, which declared UTF-8 or nothing the chat format reads.
 export function filePart(url: string | undefined, name: string | undefined): FilePart {

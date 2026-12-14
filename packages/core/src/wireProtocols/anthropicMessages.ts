@@ -22,8 +22,8 @@ import type { WalletRequestError } from '../walletProvider.ts';
 import type { EventWriter } from './eventStream.ts';
 import type { WalletAnswer } from './walletAnswer.ts';
 import {
-  EMPTY_PARAMETERS, errorType, filePart, objectList, refuseUnlistedFields, toolNameOf, toolResultContent, unsupported,
-  userContent,
+  EMPTY_PARAMETERS, declaredToolChoice, errorType, filePart, objectList, refuseUnlistedFields, toolNameOf,
+  toolResultContent, unsupported, userContent,
 } from './wireProtocol.ts';
 import type { AnswerContext, RequestFields, WireProtocol, WireRequest } from './wireProtocol.ts';
 
@@ -250,16 +250,18 @@ function readFormat(format: OutputFormat | null | undefined): ResponseFormat | u
 function read(raw: Record<string, unknown>): WireRequest {
   refuseUnlistedFields(raw, FIELDS);
   const body = raw as MessagesBody;
+  const messages = readMessages(body);
+  const tools = readTools(body.tools);
   return {
     request: {
-      messages: readMessages(body),
-      tools: readTools(body.tools),
+      messages,
+      tools,
       options: {
         maxTokens: body.max_tokens,
         temperature: body.temperature,
         topP: body.top_p,
         stop: body.stop_sequences,
-        toolChoice: readToolChoice(body.tool_choice),
+        toolChoice: declaredToolChoice(tools, readToolChoice(body.tool_choice)),
         // Anthropic asks for at most one tool use through the tool choice.
         parallelToolCalls: body.tool_choice?.disable_parallel_tool_use ? false : undefined,
         responseFormat: readFormat(body.output_config?.format ?? body.output_format),

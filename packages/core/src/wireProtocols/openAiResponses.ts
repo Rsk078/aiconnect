@@ -24,8 +24,8 @@ import type { WalletRequestError } from '../walletProvider.ts';
 import type { EventWriter } from './eventStream.ts';
 import type { WalletAnswer } from './walletAnswer.ts';
 import {
-  EMPTY_PARAMETERS, LOGPROBS, allowedToolUse, errorType, filePart, objectList, refuseUnlistedFields,
-  requestToolArguments, toolNameOf, toolResultContent, unsupported, userContent,
+  EMPTY_PARAMETERS, LOGPROBS, allowedToolUse, declaredToolChoice, errorType, filePart, objectList,
+  refuseUnlistedFields, requestToolArguments, toolNameOf, toolResultContent, unsupported, userContent,
 } from './wireProtocol.ts';
 import type { AnswerContext, RequestFields, StreamError, ToolUse, WireProtocol, WireRequest } from './wireProtocol.ts';
 
@@ -278,7 +278,7 @@ function readToolUse(body: ResponsesBody): ToolUse {
   if (choice && typeof choice === 'object' && choice.type === 'allowed_tools') {
     return readAllowedTools(choice.mode, choice.tools, tools);
   }
-  return { tools, toolChoice: readToolChoice(choice) };
+  return { tools, toolChoice: declaredToolChoice(tools, readToolChoice(choice)) };
 }
 
 function readFormat(format: NonNullable<ResponsesBody['text']>['format']): ResponseFormat | undefined {
