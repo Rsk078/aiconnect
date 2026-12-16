@@ -22,8 +22,8 @@ import type { WalletRequestError } from '../walletProvider.ts';
 import type { EventWriter } from './eventStream.ts';
 import type { WalletAnswer } from './walletAnswer.ts';
 import {
-  EMPTY_PARAMETERS, declaredToolChoice, errorType, filePart, objectList, refuseUnlistedFields, toolNameOf,
-  toolResultContent, unsupported, userContent,
+  EMPTY_PARAMETERS, declaredToolChoice, errorType, filePart, invalidField, objectList, refuseUnlistedFields,
+  toolNameOf, toolResultContent, unsupported, userContent,
 } from './wireProtocol.ts';
 import type { AnswerContext, RequestFields, WireProtocol, WireRequest } from './wireProtocol.ts';
 
@@ -227,6 +227,9 @@ function readToolChoice(choice: MessagesBody['tool_choice']): ToolChoice | undef
   if (choice.type === 'tool') {
     if (!choice.name) {
       throw unsupported('a tool choice of type tool without a name');
+    }
+    if (typeof choice.name !== 'string') {
+      throw invalidField('tool_choice.name', 'a text');
     }
     return { name: choice.name };
   }
