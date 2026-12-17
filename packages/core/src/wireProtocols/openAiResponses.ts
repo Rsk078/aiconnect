@@ -24,7 +24,7 @@ import type { WalletRequestError } from '../walletProvider.ts';
 import type { EventWriter } from './eventStream.ts';
 import type { WalletAnswer } from './walletAnswer.ts';
 import {
-  EMPTY_PARAMETERS, LOGPROBS, allowedToolUse, errorType, filePart, objectList, refuseUnlistedFields,
+  EMPTY_PARAMETERS, LOGPROBS, allowedToolUse, errorType, filePart, objectList, optionalText, refuseUnlistedFields,
   requestToolArguments, toolNameOf, toolResultContent, unsupported, userContent,
 } from './wireProtocol.ts';
 import type { AnswerContext, RequestFields, StreamError, ToolUse, WireProtocol, WireRequest } from './wireProtocol.ts';
@@ -253,18 +253,21 @@ function readToolChoice(choice: ResponsesBody['tool_choice']): ToolChoice | unde
 }
 
 // `allowed_tools` names the functions the model may call, in the mode `auto` or `required`.
-function readAllowedTools(mode: string | undefined, listed: AllowedTool[] = [], tools?: ToolDefinition[]): ToolUse {
+function readAllowedTools(listedMode: unknown, listed: AllowedTool[] = [], tools?: ToolDefinition[]): ToolUse {
+  const mode = optionalText(listedMode, 'tool_choice.mode');
   if (mode !== 'auto' && mode !== 'required') {
     throw unsupported(`the ${mode ?? 'missing'} mode of allowed_tools`);
   }
   const names = objectList(listed, 'tool_choice.tools').map((entry) => {
-    if (entry.type !== 'function') {
-      throw unsupported(`${entry.type} tools in allowed_tools`);
+    const type = optionalText(entry.type, 'tool_choice.tools.type');
+    if (type !== 'function') {
+      throw unsupported(`${type} tools in allowed_tools`);
     }
-    if (!entry.name) {
+    const name = optionalText(entry.name, 'tool_choice.tools.name');
+    if (!name) {
       throw unsupported('a function without a name in allowed_tools');
     }
-    return entry.name;
+    return name;
   });
   if (!names.length) {
     throw unsupported('allowed_tools without a function');
@@ -275,7 +278,7 @@ function readAllowedTools(mode: string | undefined, listed: AllowedTool[] = [], 
 function readToolUse(body: ResponsesBody): ToolUse {
   const tools = readTools(body.tools);
   const choice = body.tool_choice;
-  if (choice && typeof choice === 'object' && choice.type === 'allowed_tools') {
+  if (choice && typeof choice === 'object' && optionalText(choice.type, 'tool_choice.type') === 'allowed_tools') {
     return readAllowedTools(choice.mode, choice.tools, tools);
   }
   return { tools, toolChoice: readToolChoice(choice) };
