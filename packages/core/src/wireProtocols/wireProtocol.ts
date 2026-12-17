@@ -113,8 +113,33 @@ export function objectList<T>(value: T[] | null | undefined, field: string): T[]
   return value;
 }
 
+// The object a field of the request holds, none when the field is missing or null. Any other value is the app's
+// mistake, such as an OpenAI tool choice `"auto"` sent to Anthropic: read as an object it has no fields, and its
+// refusal would name an undefined type where it should name the field.
+export function objectField<T>(value: T | null | undefined, field: string): T | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (!isObject(value)) {
+    throw invalidField(field, 'an object');
+  }
+  return value;
+}
+
 // A tool choice that names no tool: the mode a list of allowed tools comes with.
 export type ToolMode = Extract<ToolChoice, string>;
+
+const TOOL_MODES: ReadonlySet<unknown> = new Set<ToolMode>(['auto', 'none', 'required']);
+
+// A tool choice given as a word, as OpenAI's protocols write it. Any other word is refused, as OpenAI refuses it:
+// passed on, it reached the wallet as a choice the chat format does not hold, and a typing mistake in `required` let
+// the model answer without the tool the app needed.
+export function toolMode(choice: unknown): ToolMode {
+  if (!TOOL_MODES.has(choice)) {
+    throw unsupported(`the ${String(choice)} tool choice`);
+  }
+  return choice as ToolMode;
+}
 
 // The tools a request offers the model and the choice it makes among them.
 export interface ToolUse {
