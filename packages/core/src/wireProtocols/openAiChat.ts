@@ -216,9 +216,8 @@ function readAllowedTools(allowed: AllowedTools | undefined, tools: ToolDefiniti
     throw unsupported(`the ${mode ?? 'missing'} mode of allowed_tools`);
   }
   const names = objectList(allowed?.tools, 'allowed_tools.tools').map((entry) => {
-    const type = optionalText(entry.type, 'allowed_tools.tools.type');
-    if (type !== 'function') {
-      throw unsupported(`${type} tools in allowed_tools`);
+    if (optionalText(entry.type, 'allowed_tools.tools.type') !== 'function') {
+      throw unsupported(`${entry.type} tools in allowed_tools`);
     }
     const name = optionalText(entry.function?.name, 'allowed_tools.tools.function.name');
     if (!name) {

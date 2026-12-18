@@ -263,9 +263,8 @@ function readAllowedTools(listedMode: unknown, listed: AllowedTool[] = [], tools
     throw unsupported(`the ${mode ?? 'missing'} mode of allowed_tools`);
   }
   const names = objectList(listed, 'tool_choice.tools').map((entry) => {
-    const type = optionalText(entry.type, 'tool_choice.tools.type');
-    if (type !== 'function') {
-      throw unsupported(`${type} tools in allowed_tools`);
+    if (optionalText(entry.type, 'tool_choice.tools.type') !== 'function') {
+      throw unsupported(`${entry.type} tools in allowed_tools`);
     }
     const name = optionalText(entry.name, 'tool_choice.tools.name');
     if (!name) {
